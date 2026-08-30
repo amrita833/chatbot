@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AI Chatbot</title>
+
+    <!-- Emoji Picker -->
+    <script
+            src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"
+            type="module">
+    </script>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fce7f3;
+            height: 100vh;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            overflow: hidden;
+        }
+
+        .chat-container {
+            width: 600px;
+            height: 650px;
+
+            max-width: 95%;
+            max-height: 90vh;
+
+            background: white;
+            border-radius: 18px;
+
+            box-shadow:
+                    0 5px 25px rgba(0, 0, 0, 0.15);
+
+            display: flex;
+            flex-direction: column;
+
+            overflow: hidden;
+        }
+
+        /* =========================
+           HEADER
+        ========================== */
+
+        .chat-header {
+            background: #ec4899;
+            color: white;
+
+            padding: 15px 20px;
+
+            text-align: center;
+
+            font-size: 25px;
+            font-weight: bold;
+
+            flex-shrink: 0;
+        }
+
+        .new-chat-button {
+            margin-top: 8px;
+            margin-right: 5px;
+
+            padding: 8px 15px;
+
+            border: none;
+            border-radius: 8px;
+
+            background: white;
+            color: #ec4899;
+
+            cursor: pointer;
+
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .new-chat-button:hover {
+            background: #fce7f3;
+        }
+
+        /* =========================
+           CONVERSATION LIST
+        ========================== */
+
+        #conversation-list {
+            display: none;
+
+            flex-direction: column;
+            gap: 6px;
+
+            margin-top: 10px;
+
+            max-height: 150px;
+
+            overflow-y: auto;
+
+            padding: 5px;
+
+            background: #fce7f3;
+
+            border-radius: 10px;
+        }
+
+        .conversation-button {
+            border: none;
+            border-radius: 8px;
+
+            padding: 8px 12px;
+
+            background: white;
+            color: #ec4899;
+
+            cursor: pointer;
+
+            font-size: 14px;
+
+            text-align: left;
+
+            word-break: break-all;
+        }
+
+        .conversation-button:hover {
+            background: #f9a8d4;
+            color: white;
+        }
+
+        .conversation-button.active {
+            background: #ec4899;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* =========================
+           CHAT BOX
+        ========================== */
+
+        #chat-box {
+            flex: 1;
+
+            padding: 20px;
+
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .message {
+            margin-bottom: 15px;
+
+            padding: 12px 15px;
+
+            border-radius: 12px;
+
+            max-width: 80%;
+
+            line-height: 1.5;
+
+            white-space: pre-wrap;
+            word-wrap: break-word;
+
+            font-size: 16px;
+        }
+
+        .user-message {
+            background: #ec4899;
+            color: white;
+
+            margin-left: auto;
+            margin-right: 0;
+        }
+
+        .bot-message {
+            background: #eeeeee;
+            color: #222;
+
+            margin-right: auto;
+            margin-left: 0;
+        }
+
+        /* =========================
+           TYPING
+        ========================== */
+
+        .typing {
+            display: none;
+
+            padding: 8px 20px;
+
+            color: #ec4899;
+
+            font-size: 14px;
+            font-weight: bold;
+
+            background: white;
+
+            flex-shrink: 0;
+        }
+
+        .typing::after {
+            content: "...";
+
+            animation: dots 1.5s infinite;
+        }
+
+        @keyframes dots {
+
+            0% {
+                content: ".";
+            }
+
+            33% {
+                content: "..";
+            }
+
+            66% {
+                content: "...";
+            }
+
+            100% {
+                content: ".";
+            }
+        }
+
+        /* =========================
+           INPUT AREA
+        ========================== */
+
+        .input-area {
+            display: flex;
+
+            align-items: center;
+
+            padding: 15px;
+
+            border-top: 1px solid #ddd;
+
+            gap: 8px;
+
+            background: white;
+
+            flex-shrink: 0;
+
+            position: relative;
+        }
+
+        #message {
+            flex: 1;
+            min-width: 0;
+
+            padding: 14px;
+
+            border: 1px solid #ccc;
+            border-radius: 8px;
+
+            outline: none;
+
+            font-size: 16px;
+        }
+
+        #message:focus {
+            border-color: #ec4899;
+
+            box-shadow:
+                    0 0 5px rgba(236, 72, 153, 0.3);
+        }
+
+        /* =========================
+           ICON BUTTON
+        ========================== */
+
+        .icon-button {
+            width: 44px;
+            height: 44px;
+
+            padding: 0;
+
+            border: none;
+            border-radius: 8px;
+
+            background: #fce7f3;
+
+            color: #ec4899;
+
+            cursor: pointer;
+
+            font-size: 22px;
+
+            display: flex;
+
+            justify-content: center;
+            align-items: center;
+
+            flex-shrink: 0;
+        }
+
+        .icon-button:hover {
+            background: #f9a8d4;
+        }
+
+        /* =========================
+           SEND BUTTON
+        ========================== */
+
+        .send-button {
+            padding: 12px 22px;
+
+            border: none;
+            border-radius: 8px;
+
+            background: #ec4899;
+            color: white;
+
+            cursor: pointer;
+
+            font-size: 16px;
+            font-weight: bold;
+
+            flex-shrink: 0;
+        }
+
+        .send-button:hover {
+            background: #db2777;
+        }
+
+        /* =========================
+           EMOJI PICKER
+        ========================== */
+
+        emoji-picker {
+            position: absolute;
+
+            bottom: 75px;
+            left: 15px;
+
+            display: none;
+
+            z-index: 1000;
+
+            --emoji-size: 1.4rem;
+            --num-columns: 8;
+
+            width: 350px;
+            height: 400px;
+
+            box-shadow:
+                    0 5px 20px rgba(0, 0, 0, 0.2);
+
+            border-radius: 12px;
+        }
+
+        /* =========================
+           PHOTO PREVIEW
+        ========================== */
+
+        .photo-preview {
+            display: none;
+
+            padding: 10px 15px;
+
+            background: #fff;
+
+            border-top: 1px solid #eee;
+        }
+
+        .photo-preview img {
+            width: 70px;
+            height: 70px;
+
+            object-fit: cover;
+
+            border-radius: 10px;
+
+            border: 2px solid #ec4899;
+        }
+
+        /* =========================
+           CHAT IMAGE
+        ========================== */
+
+        .chat-image {
+            max-width: 250px;
+            max-height: 250px;
+
+            border-radius: 12px;
+
+            display: block;
+
+            margin-top: 5px;
+        }
+
+        /* =========================
+           UPLOAD STATUS
+        ========================== */
+
+        .upload-status {
+            display: none;
+
+            padding: 8px 15px;
+
+            background: #fff;
+
+            color: #ec4899;
+
+            font-size: 14px;
+            font-weight: bold;
+
+            border-top: 1px solid #eee;
+        }
+
+        /* =========================
+           SCROLLBARS
+        ========================== */
+
+        #chat-box::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        #chat-box::-webkit-scrollbar-thumb {
+            background: #f9a8d4;
+            border-radius: 10px;
+        }
+
+        #conversation-list::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        #conversation-list::-webkit-scrollbar-thumb {
+            background: #f9a8d4;
+            border-radius: 10px;
+        }
+
+        /* =========================
+           SMALL SCREEN
+        ========================== */
+
+        @media (max-width: 650px) {
+
+            .chat-container {
+                width: 95%;
+                height: 90vh;
+            }
+
+            .chat-header {
+                font-size: 21px;
+                padding: 12px;
+            }
+
+            emoji-picker {
+                width: 300px;
+                height: 350px;
+                left: 5px;
+            }
+
+            .send-button {
+                padding: 12px 15px;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="chat-container">
+
+    <!-- HEADER -->
+
+    <div class="chat-header">
+
+        🤖 AI Chatbot
+
+        <br>
+
+        <button
+                type="button"
+                class="new-chat-button"
+                onclick="newChat()">
+
+            ➕ New Chat
+
+        </button>
+
+        <button
+                type="button"
+                class="new-chat-button"
+                onclick="loadConversations()">
+
+            📜 Previous Chats
+
+        </button>
+
+        <div id="conversation-list"></div>
+
+    </div>
+
+
+    <!-- CHAT BOX -->
+
+    <div id="chat-box">
+
+        <div class="message bot-message">
+
+            🤖 Hello! How can I help you today?
+
+        </div>
+
+    </div>
+
+
+    <!-- TYPING -->
+
+    <div id="typing"
+         class="typing">
+
+        🤖 Typing
+
+    </div>
+
+
+    <!-- UPLOAD STATUS -->
+
+    <div id="uploadStatus"
+         class="upload-status">
+
+    </div>
+
+
+    <!-- PHOTO PREVIEW -->
+
+    <div
+            id="photoPreview"
+            class="photo-preview">
+
+        <img
+                id="previewImage"
+                src=""
+                alt="Selected photo">
+
+    </div>
+
+
+    <!-- INPUT AREA -->
+
+    <div class="input-area">
+
+        <!-- EMOJI -->
+
+        <button
+                type="button"
+                class="icon-button"
+                id="emojiButton">
+
+            😊
+
+        </button>
+
+
+        <!-- PHOTO -->
+
+        <label
+                for="photo"
+                class="icon-button"
+                title="Upload image">
+
+            📷
+
+        </label>
+
+        <input
+                type="file"
+                id="photo"
+                accept="image/*"
+                hidden>
+
+
+        <!-- DOCUMENT -->
+
+        <label
+                for="documentFile"
+                class="icon-button"
+                title="Upload PDF or TXT">
+
+            📄
+
+        </label>
+
+        <input
+                type="file"
+                id="documentFile"
+                accept=".pdf,.txt"
+                hidden>
+
+
+        <!-- MESSAGE -->
+
+        <input
+                type="text"
+                id="message"
+                placeholder="Type your message..."
+                onkeydown="handleEnter(event)">
+
+
+        <!-- SEND -->
+
+        <button
+                type="button"
+                class="send-button"
+                onclick="sendMessage()">
+
+            Send
+
+        </button>
+
+
+        <!-- EMOJI PICKER -->
+
+        <emoji-picker
+                id="emojiPicker">
+
+        </emoji-picker>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    // ==========================================
+    // GET ELEMENTS
+    // ==========================================
+
+    const messageInput =
+        document.getElementById("message");
+
+    const chatBox =
+        document.getElementById("chat-box");
+
+    const typing =
+        document.getElementById("typing");
+
+    const emojiButton =
+        document.getElementById("emojiButton");
+
+    const emojiPicker =
+        document.getElementById("emojiPicker");
+
+    const photoInput =
+        document.getElementById("photo");
+
+    const photoPreview =
+        document.getElementById("photoPreview");
+
+    const previewImage =
+        document.getElementById("previewImage");
+
+    const conversationList =
+        document.getElementById("conversation-list");
+
+    const documentFile =
+        document.getElementById("documentFile");
+
+    const uploadStatus =
+        document.getElementById("uploadStatus");
+
+
+    // ==========================================
+    // CONVERSATION ID
+    // ==========================================
+
+    let conversationId =
+        localStorage.getItem("conversationId");
+
+
+    if (!conversationId) {
+
+        conversationId =
+            "chat-" + Date.now();
+
+        localStorage.setItem(
+            "conversationId",
+            conversationId
+        );
+    }
+
+
+    // ==========================================
+    // EMOJI
+    // ==========================================
+
+    emojiButton.addEventListener(
+        "click",
+        function () {
+
+            if (
+                emojiPicker.style.display === "block"
+            ) {
+
+                emojiPicker.style.display =
+                    "none";
+
+            } else {
+
+                emojiPicker.style.display =
+                    "block";
+            }
+
+        }
+    );
+
+
+    emojiPicker.addEventListener(
+        "emoji-click",
+        function (event) {
+
+            const emoji =
+                event.detail.unicode;
+
+            messageInput.value += emoji;
+
+            messageInput.focus();
+
+            emojiPicker.style.display =
+                "none";
+
+        }
+    );
+
+
+    // ==========================================
+    // PHOTO
+    // ==========================================
+
+    photoInput.addEventListener(
+        "change",
+        function (event) {
+
+            const file =
+                event.target.files[0];
+
+            if (!file) {
+                return;
+            }
+
+            const reader =
+                new FileReader();
+
+            reader.onload =
+                function (e) {
+
+                    previewImage.src =
+                        e.target.result;
+
+                    photoPreview.style.display =
+                        "block";
+
+                };
+
+            reader.readAsDataURL(file);
+
+        }
+    );
+
+
+    // ==========================================
+    // DOCUMENT UPLOAD
+    // ==========================================
+
+    documentFile.addEventListener(
+        "change",
+        async function () {
+
+            const file =
+                documentFile.files[0];
+
+
+            if (!file) {
+                return;
+            }
+
+
+            // ==========================================
+            // FILE SIZE VALIDATION
+            // ==========================================
+
+            const maxFileSize =
+                10 * 1024 * 1024;
+
+
+            if (file.size > maxFileSize) {
+
+                const errorMessage =
+                    "File size must be less than 10 MB.";
+
+
+                uploadStatus.style.display =
+                    "block";
+
+
+                uploadStatus.innerText =
+                    "❌ " + errorMessage;
+
+
+                chatBox.innerHTML +=
+                    '<div class="message bot-message">' +
+                    "❌ " +
+                    errorMessage +
+                    "</div>";
+
+
+                chatBox.scrollTop =
+                    chatBox.scrollHeight;
+
+
+                documentFile.value =
+                    "";
+
+
+                return;
+            }
+
+
+            // ==========================================
+            // FILE TYPE VALIDATION
+            // ==========================================
+
+            const fileName =
+                file.name.toLowerCase();
+
+
+            const isPdf =
+                fileName.endsWith(".pdf");
+
+
+            const isTxt =
+                fileName.endsWith(".txt");
+
+
+            if (!isPdf && !isTxt) {
+
+                const errorMessage =
+                    "Only PDF and TXT files are supported.";
+
+
+                uploadStatus.style.display =
+                    "block";
+
+
+                uploadStatus.innerText =
+                    "❌ " + errorMessage;
+
+
+                chatBox.innerHTML +=
+                    '<div class="message bot-message">' +
+                    "❌ " +
+                    errorMessage +
+                    "</div>";
+
+
+                chatBox.scrollTop =
+                    chatBox.scrollHeight;
+
+
+                documentFile.value =
+                    "";
+
+
+                return;
+            }
+
+
+            // ==========================================
+            // FORM DATA
+            // ==========================================
+
+            const formData =
+                new FormData();
+
+
+            formData.append(
+                "file",
+                file
+            );
+
+
+            try {
+
+                typing.style.display =
+                    "block";
+
+
+                uploadStatus.style.display =
+                    "block";
+
+
+                uploadStatus.innerText =
+                    "📄 Uploading " +
+                    file.name +
+                    "...";
+
+
+                const response =
+                    await fetch(
+                        "/documents/upload",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
+                    );
+
+
+                const result =
+                    await response.text();
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        result
+                    );
+                }
+
+
+                // ==========================================
+                // SUCCESS
+                // ==========================================
+
+                uploadStatus.innerText =
+                    "✅ " + result;
+
+
+                chatBox.innerHTML +=
+                    '<div class="message bot-message">' +
+                    "📄 " +
+                    escapeHtml(result) +
+                    "</div>";
+
+
+                chatBox.scrollTop =
+                    chatBox.scrollHeight;
+
+            }
+
+
+            catch (error) {
+
+                const errorMessage =
+                    error.message ||
+                    "Unable to upload document.";
+
+
+                uploadStatus.style.display =
+                    "block";
+
+
+                uploadStatus.innerText =
+                    "❌ " + errorMessage;
+
+
+                chatBox.innerHTML +=
+                    '<div class="message bot-message">' +
+                    "❌ " +
+                    escapeHtml(errorMessage) +
+                    "</div>";
+
+
+                chatBox.scrollTop =
+                    chatBox.scrollHeight;
+
+
+                console.log(
+                    "Document upload error:",
+                    error
+                );
+
+            }
+
+
+            finally {
+
+                typing.style.display =
+                    "none";
+
+
+                documentFile.value =
+                    "";
+
+            }
+
+        }
+    );
+
+
+    // ==========================================
+    // SEND MESSAGE
+    // ==========================================
+
+    async function sendMessage() {
+
+        const message =
+            messageInput.value.trim();
+
+        const photoFile =
+            photoInput.files[0];
+
+
+        if (!message && !photoFile) {
+            return;
+        }
+
+
+        emojiPicker.style.display =
+            "none";
+
+
+        // ==========================================
+        // PHOTO
+        // ==========================================
+
+        if (photoFile) {
+
+            const reader =
+                new FileReader();
+
+
+            reader.onload =
+                function (e) {
+
+                    chatBox.innerHTML +=
+
+                        '<div class="message user-message">' +
+
+                        '<img class="chat-image" src="' +
+
+                        e.target.result +
+
+                        '" alt="Uploaded photo">' +
+
+                        '</div>';
+
+
+                    chatBox.scrollTop =
+                        chatBox.scrollHeight;
+
+                };
+
+
+            reader.readAsDataURL(
+                photoFile
+            );
+
+
+            photoInput.value =
+                "";
+
+
+            photoPreview.style.display =
+                "none";
+
+        }
+
+
+        // ==========================================
+        // TEXT
+        // ==========================================
+
+        if (message) {
+
+            chatBox.innerHTML +=
+
+                '<div class="message user-message">' +
+
+                escapeHtml(message) +
+
+                '</div>';
+
+
+            messageInput.value =
+                "";
+
+
+            chatBox.scrollTop =
+                chatBox.scrollHeight;
+
+
+            typing.style.display =
+                "block";
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "/chat?message=" +
+                        encodeURIComponent(message) +
+                        "&conversationId=" +
+                        encodeURIComponent(
+                            conversationId
+                        )
+                    );
+
+
+                if (!response.ok) {
+
+                    const errorText =
+                        await response.text();
+
+                    throw new Error(
+                        errorText ||
+                        "Chat request failed."
+                    );
+                }
+
+
+                const reply =
+                    await response.text();
+
+
+                typing.style.display =
+                    "none";
+
+
+                const cleanReply =
+                    reply
+
+                        .replace(
+                            /\*\*(.*?)\*\*/g,
+                            "$1"
+                        )
+
+                        .replace(
+                            /\*(.*?)\*/g,
+                            "$1"
+                        )
+
+                        .replace(
+                            /^\s*###\s?/gm,
+                            ""
+                        )
+
+                        .replace(
+                            /^\s*##\s?/gm,
+                            ""
+                        )
+
+                        .replace(
+                            /^\s*#\s?/gm,
+                            ""
+                        )
+
+                        .replace(
+                            /\*/g,
+                            ""
+                        );
+
+
+                chatBox.innerHTML +=
+
+                    '<div class="message bot-message">' +
+
+                    "🤖 " +
+
+                    escapeHtml(
+                        cleanReply
+                    ) +
+
+                    '</div>';
+
+
+                chatBox.scrollTop =
+                    chatBox.scrollHeight;
+
+
+                await loadConversations(false);
+
+            }
+
+
+            catch (error) {
+
+                typing.style.display =
+                    "none";
+
+
+                const errorMessage =
+                    error.message ||
+                    "Sorry, something went wrong.";
+
+
+                chatBox.innerHTML +=
+
+                    '<div class="message bot-message">' +
+
+                    "❌ " +
+
+                    escapeHtml(
+                        errorMessage
+                    ) +
+
+                    '</div>';
+
+
+                chatBox.scrollTop =
+                    chatBox.scrollHeight;
+
+
+                console.log(
+                    "Chat error:",
+                    error
+                );
+
+            }
+
+        }
+
+    }
+
+
+    // ==========================================
+    // LOAD HISTORY
+    // ==========================================
+
+    async function loadHistory() {
+
+        try {
+
+            const response =
+                await fetch(
+                    "/history?conversationId=" +
+                    encodeURIComponent(
+                        conversationId
+                    )
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "History request failed"
+                );
+            }
+
+
+            const history =
+                await response.json();
+
+
+            chatBox.innerHTML =
+                "";
+
+
+            if (history.length === 0) {
+
+                chatBox.innerHTML = `
+
+                    <div class="message bot-message">
+
+                        🤖 Hello! How can I help you today?
+
+                    </div>
+
+                `;
+
+            }
+
+
+            history.forEach(
+                function (chat) {
+
+                    const div =
+                        document.createElement(
+                            "div"
+                        );
+
+
+                    div.classList.add(
+                        "message"
+                    );
+
+
+                    if (
+                        chat.role === "user"
+                    ) {
+
+                        div.classList.add(
+                            "user-message"
+                        );
+
+
+                        div.innerText =
+                            chat.message;
+
+                    } else {
+
+                        div.classList.add(
+                            "bot-message"
+                        );
+
+
+                        div.innerText =
+                            "🤖 " +
+                            chat.message;
+                    }
+
+
+                    chatBox.appendChild(
+                        div
+                    );
+
+                }
+            );
+
+
+            chatBox.scrollTop =
+                chatBox.scrollHeight;
+
+        }
+
+
+        catch (error) {
+
+            console.log(
+                "History load error:",
+                error
+            );
+
+        }
+
+    }
+
+
+    // ==========================================
+    // NEW CHAT
+    // ==========================================
+
+    function newChat() {
+
+        conversationId =
+            "chat-" + Date.now();
+
+
+        localStorage.setItem(
+            "conversationId",
+            conversationId
+        );
+
+
+        chatBox.innerHTML = `
+
+            <div class="message bot-message">
+
+                🤖 Hello! How can I help you today?
+
+            </div>
+
+        `;
+
+
+        messageInput.value =
+            "";
+
+
+        messageInput.focus();
+
+
+        removeActiveConversation();
+
+    }
+
+
+    // ==========================================
+    // LOAD CONVERSATIONS
+    // ==========================================
+
+    async function loadConversations(
+        showList = true
+    ) {
+
+        try {
+
+            const response =
+                await fetch(
+                    "/conversations"
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Conversation request failed"
+                );
+            }
+
+
+            const conversations =
+                await response.json();
+
+
+            conversationList.innerHTML =
+                "";
+
+
+            if (
+                conversations.length === 0
+            ) {
+
+                conversationList.innerHTML = `
+
+                    <div style="
+                        color:#ec4899;
+                        padding:8px;
+                        font-size:14px;
+                    ">
+
+                        No previous chats
+
+                    </div>
+
+                `;
+
+            }
+
+
+            conversations.forEach(
+                function (id) {
+
+                    const button =
+                        document.createElement(
+                            "button"
+                        );
+
+
+                    button.innerText =
+                        "💬 " + id;
+
+
+                    button.className =
+                        "conversation-button";
+
+
+                    button.dataset.id =
+                        id;
+
+
+                    if (
+                        id === conversationId
+                    ) {
+
+                        button.classList.add(
+                            "active"
+                        );
+
+                    }
+
+
+                    button.onclick =
+                        function () {
+
+                            loadConversation(
+                                id
+                            );
+
+                        };
+
+
+                    conversationList.appendChild(
+                        button
+                    );
+
+                }
+            );
+
+
+            if (showList) {
+
+                if (
+                    conversationList.style.display ===
+                    "flex"
+                ) {
+
+                    conversationList.style.display =
+                        "none";
+
+                } else {
+
+                    conversationList.style.display =
+                        "flex";
+
+                }
+
+            }
+
+        }
+
+
+        catch (error) {
+
+            console.log(
+                "Conversation load error:",
+                error
+            );
+
+        }
+
+    }
+
+
+    // ==========================================
+    // LOAD SELECTED CONVERSATION
+    // ==========================================
+
+    async function loadConversation(id) {
+
+        conversationId =
+            id;
+
+
+        localStorage.setItem(
+            "conversationId",
+            conversationId
+        );
+
+
+        const buttons =
+            document.querySelectorAll(
+                ".conversation-button"
+            );
+
+
+        buttons.forEach(
+            function (button) {
+
+                button.classList.remove(
+                    "active"
+                );
+
+            }
+        );
+
+
+        buttons.forEach(
+            function (button) {
+
+                if (
+                    button.dataset.id === id
+                ) {
+
+                    button.classList.add(
+                        "active"
+                    );
+
+                }
+
+            }
+        );
+
+
+        await loadHistory();
+
+    }
+
+
+    // ==========================================
+    // REMOVE ACTIVE CONVERSATION
+    // ==========================================
+
+    function removeActiveConversation() {
+
+        const buttons =
+            document.querySelectorAll(
+                ".conversation-button"
+            );
+
+
+        buttons.forEach(
+            function (button) {
+
+                button.classList.remove(
+                    "active"
+                );
+
+            }
+        );
+
+    }
+
+
+    // ==========================================
+    // ENTER KEY
+    // ==========================================
+
+    function handleEnter(event) {
+
+        if (event.key === "Enter") {
+
+            sendMessage();
+
+        }
+
+    }
+
+
+    // ==========================================
+    // CLOSE EMOJI
+    // ==========================================
+
+    messageInput.addEventListener(
+        "click",
+        function () {
+
+            emojiPicker.style.display =
+                "none";
+
+        }
+    );
+
+
+    // ==========================================
+    // ESCAPE HTML
+    // ==========================================
+
+    function escapeHtml(text) {
+
+        const div =
+            document.createElement(
+                "div"
+            );
+
+
+        div.innerText =
+            text;
+
+
+        return div.innerHTML;
+
+    }
+
+
+    // ==========================================
+    // LOAD HISTORY ON START
+    // ==========================================
+
+    loadHistory();
+
+</script>
+
+</body>
+
+</html>

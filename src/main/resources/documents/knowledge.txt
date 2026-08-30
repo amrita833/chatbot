@@ -1,0 +1,16 @@
+Java is a high-level, object-oriented programming language.
+
+Java is platform independent because Java code is compiled into bytecode,
+which runs on the Java Virtual Machine (JVM).
+
+Spring Boot is a framework built on top of the Spring Framework.
+It simplifies the development of Java applications and web services.
+
+Object-Oriented Programming (OOP) is a programming paradigm based on objects
+and classes.
+
+The four major principles of OOP are encapsulation, inheritance,
+polymorphism, and abstraction.
+
+SQL stands for Structured Query Language.
+It is used to store, retrieve, update, and manage data in relational databases.
